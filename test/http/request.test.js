@@ -1141,5 +1141,42 @@ describe('http.ServerRequest', function() {
     });
     
   });
+
+  describe('session without regenerate and save (e.g. cookie-session)', function() {
+    var passport = new Passport();
+    passport.serializeUser(function(user, done) {
+      done(null, user.id);
+    });
+
+    var req = new Object();
+    req.login = request.login;
+    req.logout = request.logout;
+    req.isAuthenticated = request.isAuthenticated;
+    req.isUnauthenticated = request.isUnauthenticated;
+    req._passport = {};
+    req._passport.instance = passport;
+    req._sessionManager = passport._sm;
+    req.session = { custom: 'value' };
+
+    it('should log in without error when session lacks regenerate and save', function(done) {
+      var user = { id: '1', username: 'root' };
+      req.login(user, function(err) {
+        expect(err).to.be.undefined;
+        expect(req.isAuthenticated()).to.be.true;
+        expect(req.session.passport.user).to.equal('1');
+        expect(req.session.custom).to.equal('value');
+        done();
+      });
+    });
+
+    it('should log out without error when session lacks regenerate and save', function(done) {
+      req.logout(function(err) {
+        expect(err).to.be.undefined;
+        expect(req.isAuthenticated()).to.be.false;
+        expect(req.session.passport.user).to.be.undefined;
+        done();
+      });
+    });
+  });
   
 });
